@@ -1,2 +1,3 @@
 pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
 rootProject.name = 'FineSteps'
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
