@@ -1,0 +1,38 @@
+name: FineSteps APK
+on:
+  push:
+    paths: ['src/**', '*.gradle', '.github/workflows/apk.yml', 'test/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Check step transitions
+        run: |
+          javac -d /tmp/classes src/main/java/dev/inary/finesteps/Steps.java test/Check.java
+          java -ea -cp /tmp/classes dev.inary.finesteps.Check
+      - run: gradle --no-daemon assembleDebug
+      - name: Verify signature
+        run: |
+          cp build/outputs/apk/debug/*.apk FineSteps.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose FineSteps.apk
+          sha256sum FineSteps.apk > SHA256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FineSteps
+          path: |
+            FineSteps.apk
+            SHA256.txt
