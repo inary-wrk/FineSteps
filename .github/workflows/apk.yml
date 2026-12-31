@@ -29,7 +29,10 @@ jobs:
         run: |
           cp build/outputs/apk/debug/*.apk FineSteps.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose FineSteps.apk
-          sha256sum FineSteps.apk > SHA256.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree FineSteps.apk AndroidManifest.xml > /tmp/manifest.txt
+          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' /tmp/manifest.txt
+          if grep -Ei 'accessibility|E: service|permission.INTERNET' /tmp/manifest.txt; then exit 1; fi
+          sha256sum FineSteps.apk | tee SHA256.txt
       - uses: actions/upload-artifact@v4
         with:
           name: FineSteps

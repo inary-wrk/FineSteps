@@ -1,17 +1,15 @@
 package dev.inary.finesteps;
 
-import android.accessibilityservice.AccessibilityService;
 import android.content.*;
 import android.media.*;
 import android.media.audiofx.*;
 import android.view.KeyEvent;
-import android.view.accessibility.AccessibilityEvent;
 import java.util.List;
 import static android.media.AudioManager.*;
 
-public class Keys extends AccessibilityService {
-    static Keys live;
-    static String status="Служба выключена";
+public abstract class Keys extends android.app.Activity {
+    
+    String status="Ожидаю Spotify";
     static final int M=STREAM_MUSIC;
     AudioManager audio;
     DynamicsProcessing fx;
@@ -41,7 +39,7 @@ public class Keys extends AccessibilityService {
             } catch(RuntimeException ex){ fail(ex); }
         }
     };
-    protected void onServiceConnected(){
+    protected void startListening(){
         audio=getSystemService(AudioManager.class);
         if(!registered){
             IntentFilter filter=new IntentFilter(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION);
@@ -49,7 +47,7 @@ public class Keys extends AccessibilityService {
             registerReceiver(sessions,filter,Context.RECEIVER_EXPORTED);
             registered=true;
         }
-        live=this;
+        
         status="Ожидаю аудиосессию Spotify";
     }
     int count(){ return getSharedPreferences("fine",0).getInt("n",2); }
@@ -71,13 +69,14 @@ public class Keys extends AccessibilityService {
         }
         fx=null; session=0; fraction=0; status=message;
     }
-    public void onAccessibilityEvent(AccessibilityEvent e){}
-    public void onInterrupt(){reset();}
     public void onDestroy(){
         if(registered) unregisterReceiver(sessions);
-        close("Служба выключена"); live=null; super.onDestroy();
+        close("Остановлено"); super.onDestroy();
     }
-    protected boolean onKeyEvent(KeyEvent e){
+    @Override public boolean dispatchKeyEvent(KeyEvent e){
+        return onKeyEvent(e) || super.dispatchKeyEvent(e);
+    }
+    private boolean onKeyEvent(KeyEvent e){
         int code=e.getKeyCode();
         boolean plus=code==KeyEvent.KEYCODE_VOLUME_UP;
         if(!plus && code!=KeyEvent.KEYCODE_VOLUME_DOWN) return false;
