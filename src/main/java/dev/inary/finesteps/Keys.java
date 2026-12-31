@@ -11,6 +11,12 @@ import static android.media.AudioManager.*;
 
 public class Keys extends AccessibilityService {
     static Keys live;
+    static String stage="Подключения пока нет";
+    boolean receivedVolume;
+    @Override public void onCreate(){
+        super.onCreate();
+        stage="Создана, жду подключения Android";
+    }
     static String status="Служба выключена";
     static final int M=STREAM_MUSIC;
     AudioManager audio;
@@ -42,6 +48,10 @@ public class Keys extends AccessibilityService {
         }
     };
     protected void onServiceConnected(){
+        super.onServiceConnected();
+        live=this;
+        stage="Подключена";
+        try {
         audio=getSystemService(AudioManager.class);
         if(!registered){
             IntentFilter filter=new IntentFilter(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION);
@@ -49,8 +59,10 @@ public class Keys extends AccessibilityService {
             registerReceiver(sessions,filter,Context.RECEIVER_EXPORTED);
             registered=true;
         }
-        live=this;
         status="Ожидаю аудиосессию Spotify";
+        } catch(RuntimeException ex) {
+            status="Ошибка подключения аудио · "+ex.getClass().getSimpleName();
+        }
     }
     int count(){ return getSharedPreferences("fine",0).getInt("n",2); }
     void reset(){
@@ -74,6 +86,7 @@ public class Keys extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent e){}
     public void onInterrupt(){reset();}
     public void onDestroy(){
+        stage="Остановлена системой или пользователем";
         if(registered) unregisterReceiver(sessions);
         close("Служба выключена"); live=null; super.onDestroy();
     }
@@ -81,6 +94,7 @@ public class Keys extends AccessibilityService {
         int code=e.getKeyCode();
         boolean plus=code==KeyEvent.KEYCODE_VOLUME_UP;
         if(!plus && code!=KeyEvent.KEYCODE_VOLUME_DOWN) return false;
+        receivedVolume=true;
         boolean captured=plus?up:down;
         if(e.getAction()==KeyEvent.ACTION_UP){
             if(plus) up=false; else down=false;
